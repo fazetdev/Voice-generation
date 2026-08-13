@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+
+output/
+history.json
+
+*.wav
+*.mp3
+
+voices/
+*.onnx
+*.onnx.json
+
+.env

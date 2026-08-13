@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fazet AI Voice Studio</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            font-size: 16px;
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 5px 0;
+            font-size: 15px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin: 10px 0 18px;
+        }
+
+        .action-buttons button {
+            margin: 0;
+            flex: 0 0 auto;
+        }
+
+        #generate {
+            min-width: 150px;
+        }
+
+        #clear {
+            min-width: 120px;
+        }
+
+        @media (max-width: 480px) {
+            .action-buttons {
+                gap: 6px;
+            }
+
+            .action-buttons button {
+                flex: 1;
+            }
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .history-section {
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .history-header span:first-child {
+            flex: 1;
+        }
+
+        .history-count {
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .history-arrow {
+            font-size: 12px;
+        }
+
+        .history-content {
+            padding: 0 12px 12px;
+        }
+
+        .history-item {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-top: 12px;
+            border-radius: 8px;
+        }
+
+        .history-details {
+            margin: 5px 0 10px;
+            font-size: 13px;
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .history-controls button,
+        .history-controls a {
+            padding: 8px 12px;
+        }
+
+        .history-item button {
+            margin-right: 8px;
+        }
+
+        #status {
+            margin: 15px 0;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .preset-buttons button {
+            flex: 1;
+            min-width: 100px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Fazet AI Voice Studio</h1>
+
+    <label>Project name</label>
+    <br>
+
+    <input
+        id="project"
+        type="text"
+        placeholder="e.g. AI Automation Video"
+    >
+
+    <br><br>
+
+    <label>Platform preset</label>
+
+    <div class="preset-buttons">
+        <button type="button" data-preset="youtube">
+            YouTube
+        </button>
+
+        <button type="button" data-preset="facebook">
+            Facebook
+        </button>
+
+        <button type="button" data-preset="linkedin">
+            LinkedIn
+        </button>
+    </div>
+
+    <br>
+
+    <label>Script</label>
+    <br>
+
+    <textarea
+        id="text"
+        rows="16"
+        placeholder="Paste your script here..."
+    ></textarea>
+
+    <br>
+
+    <div class="action-buttons">
+        <button id="clear">
+            Clear Script
+        </button>
+
+        <button id="generate">
+            Generate Voice
+        </button>
+    </div>
+
+    <label>Voice</label>
+    <br>
+
+    <select id="voice">
+        <option value="ryan">Ryan</option>
+        <option value="lessac">Lessac</option>
+    </select>
+
+    <br>
+
+    <label>Speed</label>
+    <br>
+
+    <input
+        id="speed"
+        type="number"
+        min="0.70"
+        max="1.40"
+        step="0.01"
+        value="1.08"
+    >
+
+    <br>
+
+    <label>Sentence pause</label>
+    <br>
+
+    <input
+        id="silence"
+        type="number"
+        min="0"
+        max="1"
+        step="0.05"
+        value="0.30"
+    >
+
+    seconds
+
+    <br><br>
+
+    <p id="status"></p>
+
+    <audio id="player" controls></audio>
+
+    <br>
+
+    <a id="download" style="display:none;">
+        Download Voice
+    </a>
+
+    <hr>
+
+    <h2>Generation History</h2>
+
+    <div id="history">
+        Loading history...
+    </div>
+
+    <script>
+        const button = document.getElementById("generate");
+        const clearButton = document.getElementById("clear");
+
+        const project = document.getElementById("project");
+        const text = document.getElementById("text");
+        const voice = document.getElementById("voice");
+        const speed = document.getElementById("speed");
+        const silence = document.getElementById("silence");
+
+        const player = document.getElementById("player");
+        const download = document.getElementById("download");
+        const status = document.getElementById("status");
+        const historyContainer = document.getElementById("history");
+
+        let selectedPlatform = "youtube";
+
+
+        const presets = {
+            youtube: {
+                voice: "ryan",
+                speed: 1.08,
+                silence: 0.30
+            },
+
+            facebook: {
+                voice: "ryan",
+                speed: 1.10,
+                silence: 0.27
+            },
+
+            linkedin: {
+                voice: "ryan",
+                speed: 1.05,
+                silence: 0.34
+            }
+        };
+
+
+        document
+            .querySelectorAll("[data-preset]")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const preset =
+                        presets[button.dataset.preset];
+
+                    voice.value = preset.voice;
+                    speed.value = preset.speed;
+                    silence.value = preset.silence;
+
+                    selectedPlatform = button.dataset.preset;
+
+                    status.textContent =
+                        `${button.textContent.trim()} preset applied.`;
+                });
+            });
+
+
+        clearButton.addEventListener("click", () => {
+
+            text.value = "";
+            project.value = "";
+            text.focus();
+
+            status.textContent =
+                "Script cleared.";
+        });
+
+
+        async function loadHistory() {
+
+            try {
+
+                const response =
+                    await fetch("/history");
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Could not load history."
+                    );
+                }
+
+                const items =
+                    await response.json();
+
+                if (items.length === 0) {
+
+                    historyContainer.innerHTML =
+                        "<p>No generated voices yet.</p>";
+
+                    return;
+                }
+
+                const groups = {
+                    youtube: [],
+                    facebook: [],
+                    linkedin: []
+                };
+
+                items.forEach(item => {
+
+                    const platform =
+                        item.platform || "youtube";
+
+                    if (!groups[platform]) {
+                        groups[platform] = [];
+                    }
+
+                    groups[platform].push(item);
+                });
+
+                historyContainer.innerHTML = "";
+
+                const platformNames = {
+                    youtube: "YouTube",
+                    facebook: "Facebook",
+                    linkedin: "LinkedIn"
+                };
+
+                let firstVisibleGroup = false;
+
+                Object.keys(groups).forEach(platform => {
+
+                    const platformItems =
+                        groups[platform];
+
+                    if (platformItems.length === 0) {
+                        return;
+                    }
+
+                    const section =
+                        document.createElement("div");
+
+                    section.className =
+                        "history-section";
+
+                    const header =
+                        document.createElement("button");
+
+                    header.className =
+                        "history-header";
+
+                    header.type = "button";
+
+                    const title =
+                        document.createElement("span");
+
+                    title.textContent =
+                        platformNames[platform] ||
+                        platform;
+
+                    const count =
+                        document.createElement("span");
+
+                    count.className =
+                        "history-count";
+
+                    count.textContent =
+                        platformItems.length;
+
+                    const arrow =
+                        document.createElement("span");
+
+                    arrow.className =
+                        "history-arrow";
+
+                    arrow.textContent =
+                        "▶";
+
+                    header.appendChild(title);
+                    header.appendChild(count);
+                    header.appendChild(arrow);
+
+                    const content =
+                        document.createElement("div");
+
+                    content.className =
+                        "history-content";
+
+                    content.style.display =
+                        "none";
+
+                    header.addEventListener(
+                        "click",
+                        () => {
+
+                            const isOpen =
+                                content.style.display !==
+                                "none";
+
+                            content.style.display =
+                                isOpen
+                                    ? "none"
+                                    : "block";
+
+                            arrow.textContent =
+                                isOpen
+                                    ? "▶"
+                                    : "▼";
+                        }
+                    );
+
+                    platformItems.forEach(item => {
+
+                        const container =
+                            document.createElement("div");
+
+                        container.className =
+                            "history-item";
+
+                        const title =
+                            document.createElement("strong");
+
+                        title.textContent =
+                            item.project;
+
+                        const details =
+                            document.createElement("div");
+
+                        details.className =
+                            "history-details";
+
+                        const date =
+                            new Date(item.created_at);
+
+                        details.textContent =
+                            `${item.voice} • ${date.toLocaleString()}`;
+
+                        const audio =
+                            document.createElement("audio");
+
+                        audio.controls = true;
+
+                        audio.src =
+                            `/audio/${encodeURIComponent(item.platform || "youtube")}/${encodeURIComponent(item.filename)}`;
+
+                        const controls =
+                            document.createElement("div");
+
+                        controls.className =
+                            "history-controls";
+
+                        const downloadLink =
+                            document.createElement("a");
+
+                        downloadLink.href =
+                            `/audio/${encodeURIComponent(item.platform || "youtube")}/${encodeURIComponent(item.filename)}`;
+
+                        downloadLink.download =
+                            item.filename;
+
+                        downloadLink.textContent =
+                            "Download";
+
+                        const deleteButton =
+                            document.createElement("button");
+
+                        deleteButton.textContent =
+                            "Delete";
+
+                        deleteButton.addEventListener(
+                            "click",
+                            async () => {
+
+                                const confirmed =
+                                    confirm(
+                                        `Delete "${item.project}"?`
+                                    );
+
+                                if (!confirmed) {
+                                    return;
+                                }
+
+                                const response =
+                                    await fetch(
+                                        `/history/${item.id}`,
+                                        {
+                                            method: "DELETE"
+                                        }
+                                    );
+
+                                if (response.ok) {
+                                    loadHistory();
+                                } else {
+                                    alert(
+                                        "Delete failed."
+                                    );
+                                }
+                            }
+                        );
+
+                        controls.appendChild(
+                            downloadLink
+                        );
+
+                        controls.appendChild(
+                            deleteButton
+                        );
+
+                        container.appendChild(title);
+
+                        container.appendChild(
+                            document.createElement("br")
+                        );
+
+                        container.appendChild(details);
+
+                        container.appendChild(audio);
+
+                        container.appendChild(
+                            controls
+                        );
+
+                        content.appendChild(
+                            container
+                        );
+                    });
+
+                    section.appendChild(header);
+                    section.appendChild(content);
+
+                    historyContainer.appendChild(section);
+
+                    firstVisibleGroup = false;
+                });
+
+            } catch (error) {
+
+                historyContainer.textContent =
+                    error.message;
+            }
+        }
+
+
+        async function watchJob(jobId) {
+
+            while (true) {
+
+                const response =
+                    await fetch(`/jobs/${jobId}`);
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Could not read generation status."
+                    );
+                }
+
+                const job =
+                    await response.json();
+
+                if (job.status === "queued") {
+
+                    status.textContent =
+                        "Queued...";
+
+                } else if (job.status === "processing") {
+
+                    status.textContent =
+                        `Generating chunk ${job.current_chunk} / ${job.total_chunks} — ${job.progress}%`;
+
+                } else if (job.status === "merging") {
+
+                    status.textContent =
+                        "Merging audio... 95%";
+
+                } else if (job.status === "completed") {
+
+                    const audioUrl =
+                        `/audio/${encodeURIComponent(job.platform || selectedPlatform)}/${encodeURIComponent(job.filename)}`;
+
+                    player.src =
+                        audioUrl;
+
+                    download.href =
+                        audioUrl;
+
+                    download.download =
+                        job.filename;
+
+                    download.style.display =
+                        "inline";
+
+                    status.textContent =
+                        "Voice generated successfully.";
+
+                    await loadHistory();
+
+                    return;
+
+                } else if (job.status === "failed") {
+
+                    throw new Error(
+                        job.error ||
+                        "Voice generation failed."
+                    );
+                }
+
+                await new Promise(
+                    resolve => setTimeout(resolve, 1000)
+                );
+            }
+        }
+
+
+        button.addEventListener("click", async () => {
+
+            const value =
+                text.value.trim();
+
+            if (!value) {
+
+                alert(
+                    "Enter a script first."
+                );
+
+                return;
+            }
+
+            button.disabled = true;
+
+            button.textContent =
+                "Generating...";
+
+            status.textContent =
+                "Starting generation...";
+
+            try {
+
+                const form =
+                    new FormData();
+
+                form.append(
+                    "text",
+                    value
+                );
+
+                form.append(
+                    "project",
+                    project.value.trim() ||
+                    "voice"
+                );
+
+                form.append(
+                    "voice",
+                    voice.value
+                );
+
+                form.append(
+                    "platform",
+                    selectedPlatform
+                );
+
+                form.append(
+                    "speed",
+                    speed.value
+                );
+
+                form.append(
+                    "sentence_silence",
+                    silence.value
+                );
+
+                const response =
+                    await fetch(
+                        "/generate",
+                        {
+                            method: "POST",
+                            body: form
+                        }
+                    );
+
+                if (!response.ok) {
+
+                    const error =
+                        await response.json();
+
+                    throw new Error(
+                        error.error ||
+                        "Could not start generation."
+                    );
+                }
+
+                const result =
+                    await response.json();
+
+                await watchJob(
+                    result.job_id
+                );
+
+            } catch (error) {
+
+                status.textContent =
+                    error.message;
+
+            } finally {
+
+                button.disabled = false;
+
+                button.textContent =
+                    "Generate Voice";
+            }
+        });
+
+
+        loadHistory();
+    </script>
+
+</body>
+</html>
